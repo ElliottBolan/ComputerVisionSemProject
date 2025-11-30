@@ -1,0 +1,18 @@
+# Core libraries; install `torch` separately per your CUDA/CPU configuration.
+# This project uses YOLOv8 (Ultralytics) for detection and a SORT tracker.
+ultralytics
+filterpy
+scipy
+motmetrics
+opencv-python
+Pillow
+matplotlib
+requests
+
+# Optional HOTA metric support
+# `hota` can be installed separately if needed. It's omitted here by default
+# because it pulls dependencies (lxml, uvicorn) that may require system
+# build tools on Windows. To install later: `pip install hota`
+
+# Note: Install `torch`/`torchvision` according to your CUDA (or CPU) setup:
+# See https://pytorch.org/get-started/locally/
