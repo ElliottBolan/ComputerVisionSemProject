@@ -29,18 +29,37 @@ def convert_bbox_to_z(bbox):
     # from [x1,y1,x2,y2] to [cx, cy, s, r]
     w = bbox[2] - bbox[0]
     h = bbox[3] - bbox[1]
-    cx = bbox[0] + w / 2.
-    cy = bbox[1] + h / 2.
+    # sanitize width/height
+    eps = 1e-6
+    w = float(w) if np.isfinite(w) else eps
+    h = float(h) if np.isfinite(h) else eps
+    if w <= 0:
+        w = eps
+    if h <= 0:
+        h = eps
+    cx = bbox[0] + w / 2.0
+    cy = bbox[1] + h / 2.0
     s = w * h
-    r = w / float(h + 1e-6)
+    r = w / float(h + eps)
     return np.array([cx, cy, s, r]).reshape((4, 1))
 
 
 def convert_x_to_bbox(x, score=None):
     # from state vector to [x1,y1,x2,y2]
-    cx, cy, s, r = x[0], x[1], x[2], x[3]
-    w = np.sqrt(s * r)
-    h = s / (w + 1e-6)
+    # ensure values are floats and finite
+    eps = 1e-6
+    cx = float(np.nan_to_num(x[0], nan=0.0, posinf=0.0, neginf=0.0))
+    cy = float(np.nan_to_num(x[1], nan=0.0, posinf=0.0, neginf=0.0))
+    s = float(np.nan_to_num(x[2], nan=eps, posinf=None, neginf=None))
+    r = float(np.nan_to_num(x[3], nan=1.0, posinf=None, neginf=None))
+    # clamp to sensible ranges
+    if s <= 0:
+        s = eps
+    if r <= 0:
+        r = 1.0
+    # compute width/height safely
+    w = np.sqrt(max(s * r, eps))
+    h = max(s / (w + eps), eps)
     x1 = cx - w / 2.
     y1 = cy - h / 2.
     x2 = cx + w / 2.
@@ -126,11 +145,36 @@ class Sort:
             trks[t][:4] = pos
             trks[t][4] = 0
 
+        # sanitize detections: remove any rows with non-finite values or invalid boxes
+        if dets is None:
+            dets = np.empty((0, 5))
+        if dets.shape[0] > 0:
+            good = []
+            for i in range(dets.shape[0]):
+                d = dets[i][:4]
+                if not np.all(np.isfinite(d)):
+                    continue
+                x1, y1, x2, y2 = d
+                if x2 <= x1 or y2 <= y1:
+                    continue
+                good.append(dets[i])
+            if len(good) > 0:
+                dets = np.vstack(good)
+            else:
+                dets = np.empty((0, 5))
+
         if dets.shape[0] > 0 and len(trks) > 0:
             iou_matrix = np.zeros((dets.shape[0], trks.shape[0]), dtype=np.float32)
             for d, det in enumerate(dets):
                 for t, trk in enumerate(trks):
-                    iou_matrix[d, t] = iou(det[:4], trk[:4])
+                    # guard against invalid tracker boxes
+                    try:
+                        i = iou(det[:4], trk[:4])
+                    except Exception:
+                        i = 0.0
+                    if not np.isfinite(i):
+                        i = 0.0
+                    iou_matrix[d, t] = i
             # Replace any NaNs (can occur due to invalid boxes) with zeros so
             # the assignment solver doesn't fail. This is a robustness guard;
             # NaNs indicate problematic track state and are treated as no-overlap.

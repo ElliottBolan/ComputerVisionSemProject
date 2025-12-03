@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.Python
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints
+
+# IDEs
+.vscode/
+.idea/
+
+# Byte-compiled / logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Data and datasets
+data/
+datasets/
+dataset/
+MOT*/
+MOT17/
+
+# Videos and outputs
+*.mp4
+videos/
+video/
+outputs/
+results/
+
+# Training runs / weights
+runs/
+runs/detect/
+weights/
+
+# Ground truth / annotations (if large or interim)
+ground_truth/
+
+# Misc
+results_*/
+
+# Text files
+*.txt
+*.md
